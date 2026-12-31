@@ -6,3 +6,4 @@
 *.py text eol=lf
 *.mjs text eol=lf
 *.ps1 text eol=lf
+assets/branding/logo.svg -text

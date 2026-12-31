@@ -2,6 +2,12 @@
 
 [Español](README.md)　·　**English**
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/branding/logo-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/branding/logo.svg">
+  <img src="assets/branding/logo.png" width="144" height="144" alt="KiLibri">
+</picture>
+
 # KiLibri
 
 ### Lightweight by nature. Fast by design.
