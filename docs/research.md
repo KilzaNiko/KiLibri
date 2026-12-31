@@ -1,0 +1,7 @@
+# Architecture notes · Decisiones técnicas
+
+- [Agent Skills specification](https://agentskills.io/specification) defines directory naming, metadata and relative references. The core is portable Markdown. The catalog is plain TSV so both bootstrap shells can parse it without installing a JSON or YAML runtime.
+- [Context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) motivates retrieval on demand. Keep paths and evidence over repeated dumps. [ripgrep](https://github.com/BurntSushi/ripgrep) supplies ignore-aware search and [ast-grep](https://github.com/ast-grep/ast-grep) addresses syntax-sensitive edits. Their scopes differ. See the [tool matrix](../kilibri/references/tool-selection.md).
+- [Hyperfine](https://github.com/sharkdp/hyperfine) separates warmups and measured runs. Bench adds correctness gates, deterministic data and distinct compilation records. No cache clearing on a working desktop.
+- Windows x64 development environment had Node, Python, Rust, Git, rg, SQLite, uv and 7-Zip. Bun, fd, jq and Go were absent from the initial PATH. Optional Doctor uses Node-compatible ESM. Bench uses Python for portable counters, fixtures and subprocess control. No runtime migration or persistent service.
+- Windows 10/11, Linux, WSL and macOS are design targets. x64 and ARM64 depend on host shells and optional binaries. The CI matrix checks current hosted OS images only. Do not extrapolate to other architectures, shells or models.
