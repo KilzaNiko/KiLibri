@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 252" role="img" aria-labelledby="title description">
+  <title id="title">KiLibri</title>
+  <desc id="description">Lightweight by nature. Fast by design.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".45">
+      <stop stop-color="#09202d"/>
+      <stop offset=".55" stop-color="#0b2633"/>
+      <stop offset="1" stop-color="#0c3b43"/>
+    </linearGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#64edce" stop-opacity="0"/>
+      <stop offset=".6" stop-color="#64edce" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#b1fae7" stop-opacity=".2"/>
+    </linearGradient>
+    <clipPath id="panel"><rect width="1040" height="252" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#panel)">
+    <rect width="1040" height="252" fill="url(#sky)"/>
+    <g fill="none" stroke="url(#fade)" stroke-width="1.25">
+      <path d="M580 234 C785 240 806 -61 1080 44"/>
+      <path d="M580 237 C785 232 806 -48 1080 52"/>
+      <path d="M580 240 C785 224 806 -35 1080 60"/>
+      <path d="M580 243 C785 216 806 -22 1080 68"/>
+      <path d="M580 246 C785 208 806 -9 1080 76"/>
+      <path d="M580 249 C785 200 806 4 1080 84"/>
+      <path d="M580 252 C785 192 806 17 1080 92"/>
+      <path d="M580 255 C785 184 806 30 1080 100"/>
+      <path d="M580 258 C785 176 806 43 1080 108"/>
+      <path d="M580 261 C785 168 806 56 1080 116"/>
+      <path d="M580 264 C785 160 806 69 1080 124"/>
+      <path d="M580 267 C785 152 806 82 1080 132"/>
+      <path d="M580 270 C785 144 806 95 1080 140"/>
+      <path d="M580 273 C785 136 806 108 1080 148"/>
+      <path d="M580 276 C785 128 806 121 1080 156"/>
+      <path d="M580 279 C785 120 806 134 1080 164"/>
+      <path d="M580 282 C785 112 806 147 1080 172"/>
+      <path d="M580 285 C785 104 806 160 1080 180"/>
+      <path d="M580 288 C785 96 806 173 1080 188"/>
+      <path d="M580 291 C785 88 806 186 1080 196"/>
+      <path d="M580 294 C785 80 806 199 1080 204"/>
+    </g>
+    <g transform="translate(34 14) scale(.44)" fill="#6af2d0">
+      <path transform="translate(-530 -500)" d="M580 596 L742 657 C763 665 774 680 787 696 C808 671 824 651 847 649 C863 647 874 652 886 653 L992 647 L897 668 C875 674 866 691 858 711 L839 767 C829 794 807 810 783 828 L666 915 L747 773 L680 744 Q674 742 670 736 Z"/>
+    </g>
+    <g font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+      <text x="278" y="139" font-size="94" font-weight="700" letter-spacing="-4" fill="#f5fffc">KiLibri</text>
+      <text x="283" y="186" font-size="25" fill="#bde5e3">Lightweight by nature. Fast by design.</text>
+    </g>
+  </g>
+</svg>
