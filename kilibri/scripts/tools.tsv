@@ -15,7 +15,7 @@ nu	data	nu	--version	Nushell.Nushell	nushell	-
 ffmpeg	multimedia	ffmpeg	-version	Gyan.FFmpeg	ffmpeg	ffmpeg
 magick	multimedia	magick	-version	ImageMagick.ImageMagick	imagemagick	-
 tesseract	multimedia	tesseract	--version	-	tesseract	tesseract-ocr
-7z	multimedia	7z,7zz	i	7zip.7zip	sevenzip	7zip
+7z	multimedia	7z,7zz	-h	7zip.7zip	sevenzip	7zip
 pwsh	extra	pwsh	--version	Microsoft.PowerShell	powershell	-
 node	extra	node	--version	OpenJS.NodeJS.LTS	node	nodejs
 python	extra	python3,python	--version	-	python	python3

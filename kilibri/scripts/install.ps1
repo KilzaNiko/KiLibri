@@ -265,7 +265,12 @@ function Select-Tools($Catalog) {
 
 function Find-Application([string[]]$Names) {
     foreach ($name in $Names) {
-        $application = Get-Command -Name $name -CommandType Application -ErrorAction SilentlyContinue |
+        $application = Get-Command -Name $name -CommandType Application -All -ErrorAction SilentlyContinue |
+            Where-Object {
+                [IO.Path]::GetExtension($_.Path) -eq '.exe' -and
+                !($_.Path.StartsWith("$($PWD.Path)\", [StringComparison]::OrdinalIgnoreCase)) -and
+                !($name -like 'python*' -and $_.Path -like '*\Microsoft\WindowsApps\*')
+            } |
             Select-Object -First 1
         if ($null -ne $application) { return $application.Path }
     }

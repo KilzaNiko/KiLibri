@@ -85,6 +85,7 @@ while IFS=$'\t' read -r id group aliases arg winget brew apt || [ -n "$id" ]; do
     binary=
   done
   if [ -n "$binary" ]; then
+    if (( dry )); then echo "Would check $id at $binary"; continue; fi
     version=$(cd "$src" && "$binary" "$arg" 2>&1) || die "Version check failed for $id"
     printf '%s %s\n' "$id" "${version%%$'\n'*}"
   else

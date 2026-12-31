@@ -120,7 +120,8 @@ export function runVersion(binary, args, { timeoutMs = 1800, signal } = {}) {
 
 function selectRows(rows, options) {
   if (options.tools !== null) {
-    const ids = options.tools.split(',').filter(Boolean);
+    const ids = options.tools.split(',');
+    if (ids.some((id) => !id)) throw new Error('empty tool ID');
     const unknown = ids.filter((id) => !rows.some((row) => row.id === id));
     if (unknown.length) throw new Error(`unknown tool ID(s): ${unknown.join(', ')}`);
     return rows.filter((row) => ids.includes(row.id));
@@ -146,10 +147,10 @@ async function diagnose(rows, options, signal) {
   for (let i = 0; i < selected.length; i += MAX_PROCESSES) {
     const batch = selected.slice(i, i + MAX_PROCESSES);
     results.push(...await Promise.all(batch.map(async (row) => {
-    const binary = await findExecutable([row.id, ...row.aliases]);
-    const args = row.version.trim().split(/\s+/).filter(Boolean);
-    const checked = binary ? await runVersion(binary, args, { signal }) : { error: 'not found' };
-    return { id: row.id, available: Boolean(binary && checked.version), path: binary, ...checked, install: row.install };
+      const binary = await findExecutable(row.aliases.length ? row.aliases : [row.id]);
+      const args = row.version.trim().split(/\s+/).filter(Boolean);
+      const checked = binary ? await runVersion(binary, args, { signal }) : { error: 'not found' };
+      return { id: row.id, available: Boolean(binary && checked.version), path: binary, ...checked, install: row.install };
     })));
   }
   const taskIds = options.select ? TASK_TOOLS[options.select] : [];
