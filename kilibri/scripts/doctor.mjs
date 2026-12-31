@@ -2,7 +2,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { readFile, realpath } from 'node:fs/promises';
-import { statSync } from 'node:fs';
+import { accessSync, constants, statSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -64,12 +64,17 @@ export async function findExecutable(names, env = process.env) {
       for (const extension of extensions) {
         const candidate = path.join(directory, `${name}${extension}`);
         if (!isFile(candidate)) continue;
+        if (process.platform !== 'win32') {
+          try { accessSync(candidate, constants.X_OK); } catch { continue; }
+        }
         const resolved = await realpath(candidate);
         const lowerPath = resolved.toLowerCase();
         if (process.platform === 'win32' && lowerPath.includes('\\microsoft\\windowsapps\\')) continue;
-        const relative = path.relative(CWD_ROOT, resolved);
-        if (relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative))) continue;
-        return resolved;
+        if ([candidate, resolved].some(file => {
+          const relative = path.relative(CWD_ROOT, file);
+          return !relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative);
+        })) continue;
+        return candidate;
       }
     }
   }

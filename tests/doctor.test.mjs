@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+import os from 'node:os';
+import { mkdtemp, chmod, symlink, writeFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { concurrency, findExecutable, parseArgs, parseTsv, runVersion } from '../kilibri/scripts/doctor.mjs';
 
@@ -41,6 +43,39 @@ test('TSV requires seven columns and unique IDs', () => {
 
 test('relative PATH entries are ignored', async () => {
   assert.equal(await findExecutable(['node'], { PATH: '.' }), null);
+});
+
+test('findExecutable preserves a PATH symlink alias', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'kilibri-doctor-'));
+  try {
+    const target = path.join(dir, 'rustc-real');
+    const alias = path.join(dir, process.platform === 'win32' ? 'rustc.EXE' : 'rustc');
+    await writeFile(target, 'compiler');
+    await chmod(target, 0o755);
+    try { await symlink(target, alias); } catch (error) {
+      if (['EPERM', 'EACCES'].includes(error.code)) return t.skip('symlink creation is not permitted');
+      throw error;
+    }
+    assert.equal(await findExecutable(['rustc'], { PATH: dir }), alias);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('findExecutable skips non-executable POSIX files and continues PATH search', async (t) => {
+  if (process.platform === 'win32') return t.skip('POSIX executable permissions');
+  const first = await mkdtemp(path.join(os.tmpdir(), 'kilibri-doctor-noexec-'));
+  const second = await mkdtemp(path.join(os.tmpdir(), 'kilibri-doctor-exec-'));
+  try {
+    const blocked = path.join(first, 'tool');
+    const usable = path.join(second, 'tool');
+    await writeFile(blocked, 'no');
+    await chmod(blocked, 0o644);
+    await writeFile(usable, 'yes');
+    await chmod(usable, 0o755);
+    assert.equal(await findExecutable(['tool'], { PATH: [first, second].join(path.delimiter) }), usable);
+  } finally {
+    await rm(first, { recursive: true, force: true });
+    await rm(second, { recursive: true, force: true });
+  }
 });
 
 test('version process timeout kills a hung command', async () => {

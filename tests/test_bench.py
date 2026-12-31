@@ -1,6 +1,9 @@
 import importlib.util
 import json
+import os
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 SCRIPT = Path(__file__).parents[1] / "kilibri" / "scripts" / "benchmark.py"
@@ -10,6 +13,20 @@ spec.loader.exec_module(benchmark)
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_which_returns_path_found_through_symlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "rustc-real"
+            target.write_text("compiler")
+            target.chmod(0o755)
+            alias = root / ("rustc.exe" if os.name == "nt" else "rustc")
+            try:
+                alias.symlink_to(target)
+            except OSError as error:
+                self.skipTest(f"symlink creation unavailable: {error}")
+            with patch.object(benchmark.os, "get_exec_path", return_value=[directory]):
+                self.assertEqual(benchmark.which("rustc"), str(alias.absolute()))
+
     def test_percentile_interpolates(self):
         self.assertEqual(benchmark.percentile([0.0, 10.0], .5), 5.0)
 

@@ -24,10 +24,12 @@ def which(name):
         if not os.path.isabs(directory):
             continue
         candidate = Path(directory) / (name + ".exe" if os.name == "nt" else name)
+        if candidate.is_relative_to(Path.cwd()):
+            continue
         if candidate.is_file() and os.access(candidate, os.X_OK):
             resolved = candidate.resolve()
             if not resolved.is_relative_to(Path.cwd()) and "windowsapps" not in str(resolved).lower():
-                return str(resolved)
+                return str(candidate.absolute())
     return None
 
 
