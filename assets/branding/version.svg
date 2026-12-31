@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="166" height="28" viewBox="0 0 166 28" role="img" aria-label="V 0.1.0-alpha.1">
+  <rect width="166" height="28" fill="#253348"/>
+  <rect x="38" width="128" height="28" fill="#0f766e"/>
+  <g fill="white" font-family="Verdana, Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" letter-spacing=".6">
+    <text x="19" y="18.5">V</text>
+    <text x="102" y="18.5">0.1.0-alpha.1</text>
+  </g>
+</svg>

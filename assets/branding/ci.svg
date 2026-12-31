@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="265" height="28" viewBox="0 0 265 28" role="img" aria-label="CI Windows · Ubuntu · macOS">
+  <rect width="265" height="28" fill="#253348"/>
+  <rect x="40" width="225" height="28" fill="#6544b5"/>
+  <g fill="white" font-family="Verdana, Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" letter-spacing=".6">
+    <text x="20" y="18.5">CI</text>
+    <text x="152.5" y="18.5">Windows · Ubuntu · macOS</text>
+  </g>
+</svg>

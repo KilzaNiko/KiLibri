@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="94" height="28" viewBox="0 0 94 28" role="img" aria-label="© MIT">
+  <rect width="94" height="28" fill="#253348"/>
+  <rect x="38" width="56" height="28" fill="#9d4d10"/>
+  <g fill="white" font-family="Verdana, Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" letter-spacing=".6">
+    <text x="19" y="18.5">©</text>
+    <text x="66" y="18.5">MIT</text>
+  </g>
+</svg>
