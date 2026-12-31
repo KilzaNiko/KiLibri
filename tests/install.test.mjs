@@ -4,14 +4,16 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, existsSync, writeFileSync, readFileSync, rmSync, cpSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const windows = process.platform === 'win32';
+const repo = fileURLToPath(new URL('../', import.meta.url));
 for (const ps of windows ? [true, false] : [false]) {
   test(ps ? 'Windows PowerShell lifecycle' : 'Bash lifecycle', (t) => {
     const root = mkdtempSync(join(realpathSync(tmpdir()), 'ki libri-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const source = join(root, 'source');
-    cpSync('kilibri', source, { recursive: true });
+    cpSync(join(repo, 'kilibri'), source, { recursive: true });
     const script = join(source, 'scripts', ps ? 'install.ps1' : 'install.sh');
     const target = join(root, 'skills');
     const skill = join(target, 'kilibri', 'SKILL.md');
@@ -38,6 +40,12 @@ for (const ps of windows ? [true, false] : [false]) {
     assert.equal(existsSync(target), false);
     invoke(true);
     invoke(true);
+    const license = join(target, 'kilibri', 'LICENSE');
+    const notice = readFileSync(join(repo, 'LICENSE'), 'utf8');
+    assert.equal(readFileSync(license, 'utf8'), notice);
+    appendFileSync(license, 'local edit');
+    invoke(false, '--uninstall');
+    writeFileSync(license, notice);
     appendFileSync(join(source, 'SKILL.md'), '\nRevision two\n');
     invoke(true, '--update');
     const original = readFileSync(skill, 'utf8');

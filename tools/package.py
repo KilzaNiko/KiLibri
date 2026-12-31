@@ -7,12 +7,12 @@ root = Path(__file__).resolve().parents[1]
 out = root / "dist"
 out.mkdir(exist_ok=True)
 dest = out / "kilibri-0.1.0-alpha.1.zip"
-paths = ["SKILL.md", "scripts/install.ps1", "scripts/install.sh", "scripts/doctor.mjs",
+paths = ["SKILL.md", "LICENSE", "scripts/install.ps1", "scripts/install.sh", "scripts/doctor.mjs",
          "scripts/tools.tsv", "scripts/benchmark.py"]
 paths.extend("references/" + p.name for p in (root / "kilibri/references").glob("*.md"))
 with ZipFile(dest, "w") as archive:
-    for name in sorted(paths + ["LICENSE"]):
-        source = root / "LICENSE" if name == "LICENSE" else root / "kilibri" / name
+    for name in sorted(paths):
+        source = root / "kilibri" / name
         if source.is_symlink() or not source.resolve().is_relative_to(root):
             raise ValueError(name)
         entry = ZipInfo("kilibri/" + name)
