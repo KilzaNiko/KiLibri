@@ -277,20 +277,88 @@ function Find-Application([string[]]$Names) {
 }
 
 function Invoke-VersionProbe([string]$Executable, [string[]]$Arguments) {
-    # Windows PowerShell represents redirected native stderr as error records.
-    $ErrorActionPreference = 'Continue'
-    $PSNativeCommandUseErrorActionPreference = $false
-    $output = & $Executable @Arguments 2>&1
-    $exitCode = Get-Variable LASTEXITCODE -Scope Global -ValueOnly -ErrorAction SilentlyContinue
-    $launchError = $output | Where-Object {
-        $_ -is [System.Management.Automation.ErrorRecord] -and $_.FullyQualifiedErrorId -notlike 'NativeCommandError*'
-    } | Select-Object -First 1
-    $output = $output | ForEach-Object { $_.ToString().Trim() }
-    $version = $output | Where-Object { $_ } | Select-Object -First 1
-    if ($launchError -or $exitCode -ne 0 -or !$version) {
-        throw "Version check failed for '$Executable' (exit code $exitCode)."
+    $timeoutMs = 5000
+    $outputLimit = 4096
+    $process = New-Object System.Diagnostics.Process
+    $process.StartInfo.FileName = $Executable
+    # Read-ToolCatalog allows only letters, digits and hyphens in each argument.
+    $process.StartInfo.Arguments = $Arguments -join ' '
+    $process.StartInfo.WorkingDirectory = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath
+    $process.StartInfo.UseShellExecute = $false
+    $process.StartInfo.CreateNoWindow = $true
+    $process.StartInfo.RedirectStandardInput = $true
+    $process.StartInfo.RedirectStandardOutput = $true
+    $process.StartInfo.RedirectStandardError = $true
+
+    $started = $false
+    $streams = @()
+    try {
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $started = $process.Start()
+        if (!$started) { throw "Could not start version check for '$Executable'." }
+        $process.StandardInput.Close()
+
+        # Drain both pipes concurrently in bounded chunks, even without newlines.
+        $streams = foreach ($reader in @($process.StandardOutput, $process.StandardError)) {
+            $buffer = New-Object 'char[]' 1024
+            @{
+                Reader = $reader
+                Buffer = $buffer
+                Output = New-Object System.Text.StringBuilder
+                Read = $reader.ReadAsync($buffer, 0, $buffer.Length)
+            }
+        }
+        $total = 0
+        do {
+            if ($clock.ElapsedMilliseconds -ge $timeoutMs) {
+                throw "Version check timed out for '$Executable' after $timeoutMs ms."
+            }
+            $reading = $false
+            foreach ($stream in $streams) {
+                if ($null -eq $stream.Read) { continue }
+                if ($stream.Read.IsCompleted) {
+                    $count = $stream.Read.GetAwaiter().GetResult()
+                    if ($count -eq 0) {
+                        $stream.Read = $null
+                        continue
+                    }
+                    $total += $count
+                    if ($total -gt $outputLimit) {
+                        throw "Version check exceeded the $outputLimit character output limit for '$Executable'."
+                    }
+                    [void]$stream.Output.Append($stream.Buffer, 0, $count)
+                    $stream.Read = $stream.Reader.ReadAsync($stream.Buffer, 0, $stream.Buffer.Length)
+                }
+                $reading = $true
+            }
+            $pending = $reading -or !$process.HasExited
+            if ($pending) { Start-Sleep -Milliseconds 20 }
+        } while ($pending)
+
+        foreach ($stream in $streams) {
+            $version = $stream.Output.ToString() -split '[\r\n]+' |
+                ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -First 1
+            if ($version) { break }
+        }
+        if ($process.ExitCode -ne 0 -or !$version) {
+            throw "Version check failed for '$Executable' (exit code $($process.ExitCode))."
+        }
+        $version
+    } finally {
+        try {
+            if ($started -and !$process.HasExited) {
+                try { $process.Kill() } catch [InvalidOperationException] {
+                    if (!$process.HasExited) { throw }
+                }
+                if (!$process.WaitForExit(1000)) {
+                    throw "Could not stop version check for '$Executable'."
+                }
+            }
+        } finally {
+            foreach ($stream in $streams) { $stream.Reader.Dispose() }
+            $process.Dispose()
+        }
     }
-    $version
 }
 
 function Invoke-WingetInstall([string]$Executable, [string]$PackageId) {

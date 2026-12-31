@@ -61,6 +61,99 @@ if (( uninstall )); then
   exit 0
 fi
 
+within_cwd() {
+  local directory=$1
+  while :; do
+    # Compare directory identities, including on case-insensitive filesystems.
+    [ "$directory" -ef . ] && return 0
+    [ "$directory" != / ] || return 1
+    directory=${directory%/*}
+    directory=${directory:-/}
+  done
+}
+
+resolve_executable() {
+  local original=$1 candidate=$1 directory link remaining=40
+  while :; do
+    [[ -f $candidate && -x $candidate ]] || return 1
+    directory=${candidate%/*}
+    if within_cwd "${directory:-/}"; then return 1; fi
+    directory=$(cd -P -- "${directory:-/}" 2>/dev/null && pwd -P) || return 1
+    if within_cwd "$directory"; then return 1; fi
+    candidate=${directory%/}/${candidate##*/}
+    if [[ ! -L $candidate ]]; then
+      printf '%s\n' "$original"
+      return 0
+    fi
+    (( remaining-- > 0 )) || return 1
+    link=$(command -p readlink "$candidate") || return 1
+    case "$link" in /*) candidate=$link ;; *) candidate="${directory%/}/$link" ;; esac
+  done
+}
+
+find_executable() {
+  local name directory binary entries
+  for name in "$@"; do
+    entries=${PATH-}
+    while [ -n "$entries" ]; do
+      directory=${entries%%:*}
+      entries=${entries#"$directory"}
+      entries=${entries#:}
+      [[ $directory == /* ]] || continue
+      # Git Bash's file tests also recognize native .exe files by base name.
+      if binary=$(resolve_executable "${directory%/}/$name"); then
+        printf '%s\n' "$binary"
+        return 0
+      fi
+    done
+  done
+  return 1
+}
+
+cleanup_probe() {
+  if [ -n "$probe_pid" ]; then
+    kill -KILL -- "-$probe_pid" 2>/dev/null || kill -KILL "$probe_pid" 2>/dev/null || :
+    wait "$probe_pid" 2>/dev/null || :
+  fi
+  if [ -n "$probe_output" ]; then command -p rm -f -- "$probe_output"; fi
+}
+
+probe_version() {
+  local id=$1 binary=$2 arg=$3 deadline status=0
+  probe_pid= probe_output= probe_cancelled=0
+  trap cleanup_probe EXIT
+  # Defer exit until the PID and temporary file are available to the EXIT trap.
+  trap 'probe_cancelled=1' INT TERM HUP
+  probe_output=$(command -p mktemp "${TMPDIR:-/tmp}/kilibri-version.XXXXXXXX") || die 'Cannot create probe output file'
+  (( !probe_cancelled )) || exit 130
+  # Give the probe its own process group and keep output off an inherited pipe.
+  set -m
+  (
+    # Bash exposes this limit in blocks. MSYS may lack OS enforcement.
+    ulimit -f 128 2>/dev/null || :
+    cd -- "$src" && exec "$binary" "$arg"
+  ) </dev/null >"$probe_output" 2>&1 &
+  probe_pid=$!
+  deadline=$((SECONDS + 4))
+  while kill -0 "$probe_pid" 2>/dev/null; do
+    (( !probe_cancelled )) || exit 130
+    (( SECONDS < deadline )) || die "Version check timed out for $id"
+    command -p sleep 0.1
+  done
+  (( !probe_cancelled )) || exit 130
+  wait "$probe_pid" || status=$?
+  probe_pid=
+  (( status == 0 )) || die "Version check failed for $id"
+  version=
+  while IFS= read -r version || [ -n "$version" ]; do
+    [[ $version == *[![:space:]]* ]] && break
+  done < "$probe_output"
+  cleanup_probe
+  trap - EXIT INT TERM HUP
+  set +m
+  (( !probe_cancelled )) || exit 130
+}
+
 manager=none
 if command -v brew >/dev/null; then manager=brew
 elif command -v apt-get >/dev/null; then manager=apt
@@ -78,16 +171,10 @@ while IFS=$'\t' read -r id group aliases arg winget brew apt || [ -n "$id" ]; do
     *) [[ $group == recommended || $group == "$profile" ]] || continue ;;
   esac
   IFS=, read -ra names <<< "$aliases"
-  binary=
-  for name in "${names[@]}"; do
-    binary=$(type -P "$name" || true)
-    [[ $binary == /* && $binary != "$PWD/"* ]] && break
-    binary=
-  done
-  if [ -n "$binary" ]; then
+  if binary=$(find_executable "${names[@]}"); then
     if (( dry )); then echo "Would check $id at $binary"; continue; fi
-    version=$(cd "$src" && "$binary" "$arg" 2>&1) || die "Version check failed for $id"
-    printf '%s %s\n' "$id" "${version%%$'\n'*}"
+    probe_version "$id" "$binary" "$arg"
+    printf '%s %s\n' "$id" "$version"
   else
     package=-
     case "$manager" in brew) package=$brew ;; apt) package=$apt ;; esac

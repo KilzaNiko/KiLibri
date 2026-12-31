@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -B -m unittest discover -s tests
-      - run: node --test tests/doctor.test.mjs tests/install.test.mjs
+      - run: node --test tests/doctor.test.mjs tests/install.test.mjs tests/bash-probes.test.mjs tests/windows-probes.test.mjs
       - run: python tools/package.py
       - if: runner.os == 'Linux'
         run: |
