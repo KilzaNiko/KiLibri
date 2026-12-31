@@ -20,7 +20,15 @@ for (const ps of windows ? [true, false] : [false]) {
       const argv = ps ? ['-NoProfile', '-NonInteractive', '-File', script, '-Target', target,
         ...args.map(s => s.replace(/^--/, '-').replace(/-([a-z])/g, (_, c) => c.toUpperCase()).replace(/^([A-Z])/, '-$1'))]
         : [script.replaceAll('\\', '/'), '--target', target.replaceAll('\\', '/'), ...args];
-      const result = spawnSync(cmd, argv, { encoding: 'utf8', timeout: 45000, windowsHide: true });
+      // Let Windows PowerShell 5.1 discover its own inbox modules even when
+      // Node was launched by PowerShell 7 on a hosted Windows runner.
+      const env = { ...process.env };
+      if (ps) {
+        for (const key of Object.keys(env)) {
+          if (key.toLowerCase() === 'psmodulepath') delete env[key];
+        }
+      }
+      const result = spawnSync(cmd, argv, { env, encoding: 'utf8', timeout: 45000, windowsHide: true });
       assert.ifError(result.error);
       assert.equal(result.status === 0, ok, [args, result.stdout, result.stderr].join('\n'));
     }
