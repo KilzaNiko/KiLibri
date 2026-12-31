@@ -2,11 +2,9 @@
 
 [Español](README.md)　·　**English**
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/branding/logo-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/branding/logo.svg">
-  <img src="assets/branding/logo.png" width="144" height="144" alt="KiLibri">
-</picture>
+<a href="./assets/branding/logo.png">
+  <img src="./assets/branding/logo-dark.svg" width="160" height="160" alt="KiLibri">
+</a>
 
 # KiLibri
 
